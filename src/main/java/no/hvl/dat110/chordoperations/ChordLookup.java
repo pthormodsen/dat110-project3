@@ -32,19 +32,32 @@ public class ChordLookup {
 	}
 	
 	public NodeInterface findSuccessor(BigInteger key) throws RemoteException {
-		// ask this node to find the successor of key
+		NodeInterface successor = node.getSuccessor();
+		if(successor == null) {
+			return null;
+		}
 		
-		// get the successor of the node
+		BigInteger nodeID = node.getNodeID();
+		BigInteger successorID = successor.getNodeID();
+		BigInteger modulus = Hash.addressSize();
+		BigInteger lower = nodeID.add(BigInteger.ONE).mod(modulus);
 		
-		// check that key is a member of the set {nodeid+1,...,succID} i.e. (nodeid+1 <= key <= succID) using the checkInterval
+		boolean inRange = Util.checkInterval(key, lower, successorID);
+		if(inRange) {
+			return successor;
+		}
 		
-		// if logic returns true, then return the successor
+		NodeInterface highest = findHighestPredecessor(key);
+		if(highest == null) {
+			return null;
+		}
 		
-		// if logic returns false; call findHighestPredecessor(key)
+		if(highest.getNodeName().equals(node.getNodeName())) {
+			// avoid infinite recursion by delegating to successor
+			return successor.findSuccessor(key);
+		}
 		
-		// do highest_pred.findSuccessor(key) - This is a recursive call until logic returns true
-				
-		return null;					
+		return highest.findSuccessor(key);					
 	}
 	
 	/**
@@ -55,17 +68,38 @@ public class ChordLookup {
 	 */
 	private NodeInterface findHighestPredecessor(BigInteger ID) throws RemoteException {
 		
-		// collect the entries in the finger table for this node
+		List<NodeInterface> fingers = node.getFingerTable();
+		if(fingers == null || fingers.isEmpty()) {
+			return node;
+		}
 		
-		// starting from the last entry, iterate over the finger table
+		BigInteger modulus = Hash.addressSize();
+		BigInteger lower = node.getNodeID().add(BigInteger.ONE).mod(modulus);
+		BigInteger upper = ID.subtract(BigInteger.ONE);
+		if(upper.signum() < 0) {
+			upper = upper.add(modulus);
+		}
+		upper = upper.mod(modulus);
 		
-		// for each finger, obtain a stub from the registry
+		for(int i = fingers.size()-1; i >= 0; i--) {
+			NodeInterface finger = fingers.get(i);
+			if(finger == null) {
+				continue;
+			}
+			
+			NodeInterface stub = Util.getProcessStub(finger.getNodeName(), finger.getPort());
+			if(stub == null) {
+				continue;
+			}
+			
+			BigInteger fingerID = stub.getNodeID();
+			boolean inRange = Util.checkInterval(fingerID, lower, upper);
+			if(inRange) {
+				return stub;
+			}
+		}
 		
-		// check that finger is a member of the set {nodeID+1,...,ID-1} i.e. (nodeID+1 <= finger <= key-1) using the ComputeLogic
-		
-		// if logic returns true, then return the finger (means finger is the closest to key)
-		
-		return (NodeInterface) node;			
+		return node;			
 	}
 	
 	public void copyKeysFromSuccessor(NodeInterface succ) {

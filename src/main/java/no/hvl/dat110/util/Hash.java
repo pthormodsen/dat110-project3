@@ -13,47 +13,32 @@ import java.security.NoSuchAlgorithmException;
 
 public class Hash { 
 	
-	
-	public static BigInteger hashOf(String entity) {	
+	private static final int MD5_BITS = 128;
+	private static final BigInteger ADDRESS_SIZE = BigInteger.ONE.shiftLeft(MD5_BITS);
+
+    public static BigInteger addressSize() { return ADDRESS_SIZE; }
+    public static int bitSize() { return MD5_BITS; }
+
+
+    public static BigInteger hashOf(String entity) {
 		
 		BigInteger hashint = null;
 		
-		// Task: Hash a given string using MD5 and return the result as a BigInteger.
-		
-		// we use MD5 with 128 bits digest
-		
-		// compute the hash of the input 'entity'
-		
-		// convert the hash into hex format
-		
-		// convert the hex into BigInteger
-		
-		// return the BigInteger
+		try {
+			// we use MD5 with 128 bits digest
+			MessageDigest md = MessageDigest.getInstance("MD5");
+			md.update(entity.getBytes("UTF-8"));
+			byte[] digest = md.digest();
+			
+			// convert the hash into hex format and then into BigInteger
+			hashint = new BigInteger(1, digest);
+		} catch (NoSuchAlgorithmException | UnsupportedEncodingException e) {
+			throw new RuntimeException("Unable to compute MD5 hash", e);
+		}
 		
 		return hashint;
 	}
-	
-	public static BigInteger addressSize() {
-		
-		// Task: compute the address size of MD5
-		
-		// compute the number of bits = bitSize()
-		
-		// compute the address size = 2 ^ number of bits
-		
-		// return the address size
-		
-		return null;
-	}
-	
-	public static int bitSize() {
-		
-		int digestlen = 0;
-		
-		// find the digest length
-		
-		return digestlen*8;
-	}
+
 	
 	public static String toHex(byte[] digest) {
 		StringBuilder strbuilder = new StringBuilder();

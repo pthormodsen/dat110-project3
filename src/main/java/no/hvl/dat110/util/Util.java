@@ -43,10 +43,16 @@ public class Util {
 		// if id = 4, then (6 < 4 <= 2) = false  
 		// if id = 9, then (6 < 9 <= 2) = true
 		
-		// Task: given an identifier, id: check whether pred < id <= node
+		BigInteger modulus = Hash.addressSize();
 		
-		return false;
-
+		BigInteger normalizedId = id.mod(modulus);
+		BigInteger normalizedLower = lower.mod(modulus);
+		BigInteger normalizedUpper = upper.mod(modulus);
+		
+		BigInteger range = normalizedUpper.subtract(normalizedLower).mod(modulus);
+		BigInteger distance = normalizedId.subtract(normalizedLower).mod(modulus);
+		
+		return distance.compareTo(BigInteger.ZERO) >= 0 && distance.compareTo(range) <= 0;
 	}
 	
 	public static List<String> toString(List<NodeInterface> list) throws RemoteException {
